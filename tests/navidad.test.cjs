@@ -1,0 +1,31 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { JSDOM } = require('jsdom');
+
+test('la portada activa Navidad en Canarias y recupera su diseño el 7 de enero, incluso en una pestaña abierta', t => {
+    const root = path.join(__dirname, '..');
+    const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const script = fs.readFileSync(path.join(root, 'assets/navidad.js'), 'utf8');
+    const dom = new JSDOM(html, {runScripts:'outside-only'});
+    t.after(() => dom.window.close());
+    const w = dom.window;
+    let ahora = Date.parse('2026-11-30T23:59:59Z'), siguiente, espera;
+    w.Date.now = () => ahora;
+    w.setTimeout = (fn, ms) => { siguiente = fn; espera = ms; return 1; };
+    w.clearTimeout = () => {};
+    w.eval(script);
+    const saludo = w.document.querySelector('.navidad-saludo');
+    assert.equal(saludo.hidden, true);
+    assert.equal(espera, 1000);
+    ahora += 1000; siguiente();
+    assert.equal(saludo.hidden, false);
+    assert.equal(w.document.querySelectorAll('.con-navidad .navidad-bola').length, 3);
+    ahora = Date.parse('2027-01-06T23:59:59Z'); siguiente();
+    assert.equal(espera, 1000);
+    ahora += 1000; w.dispatchEvent(new w.Event('pageshow'));
+    assert.equal(w.document.querySelector('.con-navidad'), null);
+    assert.equal(saludo.hidden, true);
+    assert.equal(w.document.querySelector('.navidad-adornos').hidden, true);
+});

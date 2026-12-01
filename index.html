@@ -165,7 +165,11 @@
                         Se desplaza con la página, sin animación de scroll ===== -->
             <div class="col-12 panel-seccion hero-seccion">
                 <img class="hero-video" id="heroImagen" src="hero-imagen.jpg" alt="" aria-hidden="true" fetchpriority="high" decoding="async">
+                <div class="navidad-adornos" aria-hidden="true" hidden>
+                    <i class="navidad-bola vino"></i><i class="navidad-bola oro"></i><i class="navidad-bola pino"></i>
+                </div>
                 <div class="hero-home">
+                    <p class="navidad-saludo" hidden><span aria-hidden="true">✦</span> Feliz Navidad <span aria-hidden="true">✦</span></p>
                     <div class="hero-chip"><span class="hero-chip-dot"></span>Estudio Shanahan Nails · Gran Canaria</div>
                     <div class="hero-polish">
                         <svg class="polish-brush" viewBox="0 0 1000 260" preserveAspectRatio="none" aria-hidden="true">
@@ -689,6 +693,11 @@
                     <div class="stat"><div class="num" id="statHoy">0</div><div class="lbl">Citas Hoy</div></div>
                     <div class="stat"><div class="num" id="statSemana">0</div><div class="lbl">Esta Semana</div></div>
                 </div>
+                <details id="bonosAdmin" class="bonos-admin">
+                    <summary><i class="fa-solid fa-gift" aria-hidden="true"></i><strong>Avisos de bonos</strong> <span id="bonosResumen"></span></summary>
+                    <p id="bonosEstado" role="status"></p>
+                    <ul id="bonosLista" aria-label="Últimos bonos alcanzados"></ul>
+                </details>
             </div>
 
             <div class="admin-section active" id="asecAgenda" style="display:contents;">
@@ -1306,6 +1315,7 @@
     <script src="assets/schedule-editor.js" defer></script>
     <script src="assets/home-motion.js" defer></script>
     <script src="assets/halloween.js" defer></script>
+    <script src="assets/navidad.js" defer></script>
     <script src="assets/liquid-background.js" defer></script>
 
 <!-- Modal de Nueva Contraseña -->

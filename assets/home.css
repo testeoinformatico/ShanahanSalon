@@ -94,6 +94,68 @@ body.en-inicio nav.topbar.scrolled {
 #login .hero-chip { max-width: 100%; text-wrap: balance; }
 #login .hero-headline { text-wrap: balance; }
 #login .hero-sub { max-width: 48ch; }
+
+/* La campaña conserva la foto y deja libre el centro para el nombre y la reserva. */
+#login .con-navidad::after {
+    background: linear-gradient(125deg, #102e27b3, #32161e56 56%, #41222d80);
+}
+#login .con-navidad .hero-chip { display: none; }
+.navidad-saludo:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: .65em;
+    margin: 0;
+    color: #fff3da;
+    font: italic clamp(30px, 5vw, 58px)/1.15 'Instrument Serif', serif;
+    text-shadow: 0 2px 8px #361322;
+}
+.navidad-saludo span { font-size: .38em; color: #ffda95; }
+.navidad-adornos {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+}
+.navidad-bola {
+    --metal: #b85967;
+    --sombra: #5b152a;
+    --hilo: clamp(110px, 19svh, 180px);
+    width: clamp(34px, 5vw, 78px);
+    aspect-ratio: 1;
+    position: absolute;
+    top: var(--hilo);
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 30% 26%, #ffebcf 0%, var(--metal) 22%, var(--sombra) 80%);
+    box-shadow: inset 0 0 0 1px #ffdb9c66, 0 5px 12px #29132338;
+}
+.navidad-bola::before {
+    content: '';
+    position: absolute;
+    width: 1px;
+    height: calc(var(--hilo) + 2px);
+    bottom: 100%;
+    left: 50%;
+    background: #e7c68b;
+}
+.navidad-bola::after {
+    content: '';
+    position: absolute;
+    width: 22%;
+    height: 12%;
+    top: -8%;
+    left: 39%;
+    border-radius: 2px;
+    background: repeating-linear-gradient(90deg, #c69757 0 2px, #eed4a3 2px 4px);
+}
+.navidad-bola.vino { left: 6%; }
+.navidad-bola.oro { --metal: #e7c482; --sombra: #895b32; --hilo: clamp(95px, 14svh, 140px); left: 13%; width: clamp(22px, 3vw, 46px); }
+.navidad-bola.pino { --metal: #739c80; --sombra: #23463f; --hilo: clamp(105px, 17svh, 165px); right: 7%; }
+@media (max-width: 580px) {
+    .navidad-bola.vino { left: 3%; }
+    .navidad-bola.oro { left: 12%; }
+    .navidad-bola.pino { right: 4%; }
+}
 #login .panel-claro,
 #login .panel-nude,
 #login .panel-lateral {
