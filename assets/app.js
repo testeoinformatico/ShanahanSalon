@@ -194,6 +194,7 @@
         t.innerHTML = `<i class="fa-solid ${icons[type]||icons.info}"></i><div><div class="msg-title">${escapeHTML(titles[type])}</div><div class="msg-body">${escapeHTML(message)}</div></div>`;
         stack.appendChild(t);
         setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 350); }, 4000);
+        return t;
     }
 
     // ── Confirm modal ──────────────────────────────────────
@@ -431,11 +432,13 @@
 
         if (id === "vistaAdmin") {
             body.classList.add("admin-mode");
+            actualizarAvisosBonos();
             el.classList.add("active-layout");
             if (adminMenu) { adminMenu.style.display="flex"; setTimeout(()=>adminMenu.classList.add("show"),50); }
             cargarDatosAdmin().then(()=>{ try{showWelcome();}catch(e){} });
         } else {
             body.classList.remove("admin-mode");
+            detenerAvisosBonos();
             document.getElementById("vistaAdmin")?.classList.remove("active-layout");
         }
 
@@ -516,6 +519,7 @@
         ocultarFichaPendiente();
         _clienteLogueado = null;
         _adminAutenticada = false;
+        detenerAvisosBonos();
         _reservaPendiente = false;
         clientas = []; citas = []; ocupacionCargada.clear();
         sessionStorage.removeItem('adminAuth');
@@ -1962,6 +1966,70 @@
         }
     }
 
+    // Los hitos se consultan en el historial confirmado, también al volver al salón.
+    let revisionBonos = 0, temporizadorBonos, ultimoBono = null;
+    function detenerAvisosBonos() {
+        revisionBonos++;
+        clearTimeout(temporizadorBonos);
+        ultimoBono = null;
+        document.getElementById('bonosLista').replaceChildren();
+        document.getElementById('bonosResumen').textContent = '';
+        document.getElementById('bonosEstado').textContent = '';
+        document.getElementById('bonosAdmin').open = false;
+        document.querySelectorAll('.toast.aviso-bono').forEach(elemento => elemento.remove());
+    }
+
+    async function actualizarAvisosBonos() {
+        clearTimeout(temporizadorBonos);
+        if (!_adminAutenticada || !document.body.classList.contains('admin-mode') || document.hidden) return;
+        const revision = ++revisionBonos;
+        const resumen = document.getElementById('bonosResumen');
+        const estado = document.getElementById('bonosEstado');
+        const lista = document.getElementById('bonosLista');
+        try {
+            const { data, error } = await sb.from('salon_movimientos')
+                .select('id,fecha,despues,clientas(nombre)')
+                .or('and(antes.lt.5,despues.eq.5),and(antes.lt.10,despues.eq.10)')
+                .order('id', { ascending: false }).limit(10);
+            if (revision !== revisionBonos) return;
+            if (error) throw error;
+            const filas = document.createDocumentFragment();
+            let ultimoTexto = '';
+            for (const movimiento of data) {
+                const nombre = movimiento.clientas?.nombre || 'Clienta';
+                const premio = movimiento.despues === 5 ? '20 % de descuento' : 'diseño de regalo';
+                const texto = nombre + ' · ' + movimiento.despues + ' sellos · ' + premio;
+                if (!ultimoTexto) ultimoTexto = texto;
+                const fila = document.createElement('li');
+                const hora = document.createElement('time');
+                hora.dateTime = movimiento.fecha;
+                hora.textContent = new Date(movimiento.fecha).toLocaleString('es-ES', {
+                    timeZone: 'Atlantic/Canary', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+                fila.append(texto, hora);
+                filas.append(fila);
+            }
+            lista.replaceChildren(filas);
+            resumen.textContent = ultimoTexto ? 'Último · ' + ultimoTexto : 'Todavía no hay bonos registrados.';
+            estado.textContent = '';
+            const id = data[0]?.id || 0;
+            if (ultimoBono !== null && id > ultimoBono) {
+                const nuevos = data.filter(movimiento => movimiento.id > ultimoBono).length;
+                const mensaje = nuevos === 1 ? ultimoTexto : 'Consulta los nuevos premios en «Avisos de bonos».';
+                toast(mensaje, 'success', nuevos === 1 ? 'Nuevo bono de fidelidad' : 'Nuevos bonos de fidelidad')?.classList.add('aviso-bono');
+            }
+            ultimoBono = id;
+        } catch {
+            if (revision !== revisionBonos) return;
+            const mensaje = 'No se pudieron actualizar los bonos. Se volverá a intentar.';
+            if (lista.childElementCount) estado.textContent = mensaje;
+            else resumen.textContent = mensaje;
+        } finally {
+            if (revision === revisionBonos && !document.hidden) temporizadorBonos = setTimeout(actualizarAvisosBonos, 30000);
+        }
+    }
+    document.addEventListener('visibilitychange', actualizarAvisosBonos);
+
     // ── Correo de notificaciones ─────────────────────────────
     async function cargarEmailNotificacion() {
         const { data } = await sb.from("configuracion").select("valor").eq("clave","notif_email").maybeSingle();
@@ -2290,6 +2358,7 @@
                 throw error;
             }
             operacionesPendientes.delete(key);
+            if (data?.visitas != null) actualizarAvisosBonos();
             return data;
         };
         const promise = ejecutar();

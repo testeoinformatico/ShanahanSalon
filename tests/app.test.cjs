@@ -47,15 +47,17 @@ async function fixture(options = {}) {
             signOut: async () => { session = null; callback?.('SIGNED_OUT'); return { error: null }; }
         },
         from(table) {
-            let mutation = null, payload, single = false;
+            let mutation = null, payload, single = false, filter;
             const query = {
                 select() { return query; }, eq() { return query; }, neq() { return query; }, order() { return query; }, limit() { return query; },
+                or(value) { filter = value; return query; },
                 maybeSingle() { single = true; return query; }, single() { single = true; return query; },
                 insert(value) { mutation = 'insert'; payload = value; return query; },
                 update(value) { mutation = 'update'; payload = value; return query; },
                 delete() { mutation = 'delete'; return query; },
                 then(resolve, reject) {
                     if (mutation) writes.push({ table, mutation, payload });
+                    if (table === 'salon_movimientos' && options.rewardRead) return Promise.resolve(options.rewardRead(filter)).then(resolve, reject);
                     if (table === 'clientas' && single && !mutation && options.profileRead) return Promise.resolve(options.profileRead()).then(resolve,reject);
                     const error = table === 'dias_disponibles' && options.failAvailability ? { message: 'offline' }
                         : mutation && options.failWrites ? { message: 'write rejected' } : null;
@@ -463,6 +465,40 @@ test('admin login passes the exact password and prevents simultaneous submission
     const pending=f.w.loginAdmin();await f.w.loginAdmin();
     assert.equal(calls,1);finish({data:{user:{id:profile.id}},error:null});await pending;await settle();
     assert.equal(f.w.document.getElementById('vistaAdmin').style.display,'block');
+});
+
+test('el salón ve los hitos ya guardados, recibe los nuevos una vez y limpia los avisos al salir', async t => {
+    const fila = { id: 21, fecha: '2026-12-01T10:00:00Z', despues: 5, clientas: { nombre: 'Prueba' } };
+    let premios = [fila], filtro, pendiente;
+    const f = await fixture({session:true, admin:true, hash:'#salon', rewardRead: value => {
+        filtro = value;
+        return pendiente || { data: premios };
+    }});
+    t.after(() => f.dom.window.close());
+    const doc = f.w.document;
+    assert.equal(filtro, 'and(antes.lt.5,despues.eq.5),and(antes.lt.10,despues.eq.10)');
+    assert.match(doc.getElementById('bonosResumen').textContent, /Prueba · 5 sellos · 20 %/);
+    premios = [{ ...fila, id: 30, despues: 10 }, fila];
+    await f.w.actualizarAvisosBonos();
+    await f.w.actualizarAvisosBonos();
+    assert.equal(doc.querySelectorAll('#bonosLista li').length, 2);
+    assert.match(doc.querySelector('.aviso-bono').textContent, /diseño de regalo/);
+    assert.equal(doc.querySelectorAll('.aviso-bono').length, 1);
+    let terminar;
+    pendiente = new Promise(resolve => { terminar = resolve; });
+    const lectura = f.w.actualizarAvisosBonos();
+    f.emitAuth('SIGNED_OUT', null);
+    terminar({ data: premios }); await lectura;
+    assert.equal(doc.getElementById('bonosLista').childElementCount, 0);
+    assert.equal(doc.querySelector('.aviso-bono'), null);
+});
+
+test('una clienta no consulta avisos de bonos del salón', async t => {
+    let consultas = 0;
+    const f = await fixture({session:true, hash:'#salon', rewardRead: () => { consultas++; return {data:[]}; }});
+    t.after(() => f.dom.window.close());
+    await f.w.actualizarAvisosBonos();
+    assert.equal(consultas, 0);
 });
 
 function fillRegistration(w) {
