@@ -2,6 +2,7 @@
     'use strict';
     const portada = document.querySelector('#login .hero-seccion');
     if (!portada) return;
+    const cabecera = document.querySelector('nav.topbar');
     // Durante esta campaña, la medianoche de Canarias coincide con UTC.
     const inicio = Date.parse('2026-12-01T00:00:00Z');
     const fin = Date.parse('2027-01-07T00:00:00Z');
@@ -17,6 +18,7 @@
         clearTimeout(temporizador);
         const ahora = Date.now();
         const activa = ahora >= inicio && ahora < fin;
+        cabecera?.classList.toggle('cabecera-navidad', activa);
         portada.classList.toggle('con-navidad', activa);
         elementos.forEach(elemento => { elemento.hidden = !activa; });
         if (activa && !observador && 'IntersectionObserver' in window) {

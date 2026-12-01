@@ -24,10 +24,13 @@ test('la portada activa Navidad en Canarias y recupera su diseño el 7 de enero,
     };
     w.eval(script);
     const saludo = w.document.querySelector('.navidad-saludo');
+    const cabecera = w.document.querySelector('nav.topbar');
+    assert.equal(cabecera.classList.contains('cabecera-navidad'), false);
     assert.equal(saludo.hidden, true);
     assert.equal(espera, 1000);
     ahora += 1000; siguiente();
     assert.equal(saludo.hidden, false);
+    assert.ok(cabecera.classList.contains('cabecera-navidad'));
     assert.equal(w.document.querySelectorAll('.con-navidad .navidad-bola').length, 3);
     const portada = w.document.querySelector('.con-navidad');
     const remate = w.document.querySelector('.navidad-remate');
@@ -47,5 +50,6 @@ test('la portada activa Navidad en Canarias y recupera su diseño el 7 de enero,
     assert.equal(saludo.hidden, true);
     assert.equal(w.document.querySelector('.navidad-adornos').hidden, true);
     assert.equal(remate.hidden, true);
+    assert.equal(cabecera.classList.contains('cabecera-navidad'), false);
     assert.equal(desconectado, true);
 });

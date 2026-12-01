@@ -96,6 +96,94 @@ body.en-inicio nav.topbar.scrolled {
 #login .hero-sub { max-width: 48ch; }
 
 /* La campaña conserva la foto y deja libre el centro para el nombre y la reserva. */
+.navidad-guirnalda { display: none; }
+nav.topbar.cabecera-navidad {
+    --pino-navidad: linear-gradient(110deg, #123a33, #254a3c 47%, #16352f);
+    background: var(--pino-navidad);
+    border-bottom-color: #c9ab73;
+    box-shadow: inset 0 1px #e6d2a433, 0 3px 12px #112c241c;
+}
+.cabecera-navidad .nav-logo img { filter: brightness(0) invert(96%) sepia(10%) saturate(650%); }
+.cabecera-navidad .cat-shadow-container { filter: brightness(0) invert(89%) sepia(25%); opacity: .46; }
+.cabecera-navidad .mobile-menu-btn { color: #fff3da; }
+.cabecera-navidad .nav-actions .nav-btn {
+    color: #fff4e3;
+    background: #ffffff06;
+    border-color: #c8b485a8;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+.cabecera-navidad .nav-actions .nav-btn.solid { background: #833447; border-color: #d3a784; }
+.cabecera-navidad .nav-actions .nav-btn:hover { background: #f1dfbc; color: #173a32; border-color: #f1dfbc; }
+.cabecera-navidad button:focus-visible { outline: 2px solid #ffe4a3; outline-offset: 3px; }
+
+/* La curva y las luces son estáticas. Solo ocupan el hueco libre entre logo y menú. */
+.cabecera-navidad .navidad-guirnalda {
+    display: block;
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 320px;
+    margin: -12px clamp(22px, 3vw, 55px) 0 clamp(80px, 10vw, 160px);
+    height: 24px;
+    pointer-events: none;
+}
+.navidad-guirnalda::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-bottom: 1px solid #dac38c;
+    border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+.navidad-guirnalda > i {
+    position: absolute;
+    left: var(--lugar);
+    top: var(--altura);
+    width: 5px;
+    height: 8px;
+    border-radius: 55% 55% 48% 48%;
+    background: #fff1bd;
+    box-shadow: 0 0 5px 1px #ffe2a89c, 0 0 12px 3px #ffd17a40;
+    transform: translateX(-50%) rotate(var(--giro, 0deg));
+}
+.navidad-guirnalda > i::before {
+    content: '';
+    position: absolute;
+    left: 1px;
+    top: -3px;
+    width: 3px;
+    height: 4px;
+    background: #c7a773;
+}
+.navidad-guirnalda > i:nth-child(1) { --lugar: 7%; --altura: 56%; --giro: 12deg; }
+.navidad-guirnalda > i:nth-child(2) { --lugar: 27%; --altura: 94%; --giro: 7deg; }
+.navidad-guirnalda > i:nth-child(3) { --lugar: 50%; --altura: 106%; }
+.navidad-guirnalda > i:nth-child(4) { --lugar: 73%; --altura: 94%; --giro: -7deg; }
+.navidad-guirnalda > i:nth-child(5) { --lugar: 93%; --altura: 56%; --giro: -12deg; }
+.navidad-guirnalda .navidad-acebo { position: absolute; right: -9px; top: -6px; font-size: 15px; transform: rotate(20deg); }
+@media (min-width: 769px) and (max-width: 1199px) {
+    .cabecera-navidad .cat-shadow-container { display: none; }
+    .cabecera-navidad .navidad-guirnalda { margin-inline: 24px; }
+}
+@media (min-width: 769px) and (max-width: 990px) {
+    .cabecera-navidad .navidad-guirnalda { display: none; }
+    .cabecera-navidad .nav-actions { gap: 6px; }
+    .cabecera-navidad .nav-actions .nav-btn { padding-inline: 10px; letter-spacing: 1.4px; }
+}
+@media (max-width: 768px) {
+    .cabecera-navidad .navidad-guirnalda {
+        position: absolute;
+        left: max(45%, 160px);
+        right: 20%;
+        top: 13px;
+        margin: 0;
+        height: 14px;
+        max-width: 175px;
+    }
+    .navidad-guirnalda > i { width: 4px; height: 6px; }
+    .cabecera-navidad .nav-actions { background: var(--pino-navidad); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
 #login .con-navidad::after {
     background: linear-gradient(125deg, #102e27b3, #32161e56 56%, #41222d80);
 }
