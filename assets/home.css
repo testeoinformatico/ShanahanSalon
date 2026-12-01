@@ -151,10 +151,106 @@ body.en-inicio nav.topbar.scrolled {
 .navidad-bola.vino { left: 6%; }
 .navidad-bola.oro { --metal: #e7c482; --sombra: #895b32; --hilo: clamp(95px, 14svh, 140px); left: 13%; width: clamp(22px, 3vw, 46px); }
 .navidad-bola.pino { --metal: #739c80; --sombra: #23463f; --hilo: clamp(105px, 17svh, 165px); right: 7%; }
+.navidad-bola span {
+    position: absolute;
+    inset: 12% 0 0;
+    display: grid;
+    place-items: center;
+    color: #ffe2af;
+    font: normal clamp(16px, 2.2vw, 34px)/1 Georgia, serif;
+    text-shadow: 0 1px 1px #65382780;
+}
+
+/* La nieve se reparte por los márgenes. Cada capa móvil mide lo mismo que su copo. */
+.navidad-nieve { position: absolute; inset: 0; overflow: hidden; container-type: size; }
+.navidad-nieve i {
+    position: absolute;
+    left: var(--x);
+    top: var(--reposo);
+    color: #fff5e0;
+    opacity: .8;
+    font: normal var(--tam, 18px)/1 Georgia, serif;
+    text-shadow: 0 1px 2px #53393265;
+}
+.navidad-nieve i::before { content: '❄︎'; }
+.navidad-nieve i:nth-child(1)  { --x: 2%; --reposo: 32%; --demora: -7s; }
+.navidad-nieve i:nth-child(2)  { --x: 10%; --reposo: 61%; --demora: -12s; --tam: 13px; --duracion: 21s; }
+.navidad-nieve i:nth-child(3)  { --x: 19%; --reposo: 18%; --demora: -3s; --tam: 24px; }
+.navidad-nieve i:nth-child(4)  { --x: 25%; --reposo: 77%; --demora: -16s; --tam: 12px; --duracion: 23s; }
+.navidad-nieve i:nth-child(5)  { --x: 6%; --reposo: 87%; --demora: -14s; --tam: 22px; }
+.navidad-nieve i:nth-child(6)  { --x: 77%; --reposo: 34%; --demora: -6s; --tam: 21px; }
+.navidad-nieve i:nth-child(7)  { --x: 84%; --reposo: 75%; --demora: -13s; --tam: 14px; --duracion: 20s; }
+.navidad-nieve i:nth-child(8)  { --x: 93%; --reposo: 49%; --demora: -10s; --tam: 24px; }
+.navidad-nieve i:nth-child(9)  { --x: 97%; --reposo: 20%; --demora: -4s; --tam: 14px; --duracion: 22s; }
+.navidad-nieve i:nth-child(10) { --x: 88%; --reposo: 10%; --demora: -1s; --tam: 12px; }
+@supports (height: 1cqh) {
+    @media (prefers-reduced-motion: no-preference) {
+        .con-navidad .navidad-nieve i {
+            top: 0;
+            animation: nieve-suave var(--duracion, 17s) linear var(--demora) infinite paused;
+        }
+        .con-navidad.nieve-en-marcha .navidad-nieve i { animation-play-state: running; }
+    }
+}
+@keyframes nieve-suave {
+    0% { transform: translate(-4px, -28px) rotate(-18deg); }
+    50% { transform: translate(5px, 50cqh) rotate(12deg); }
+    100% { transform: translate(-4px, calc(100cqh + 28px)) rotate(42deg); }
+}
+
+/* Hojas con nervio dorado y un racimo de tres bayas, como un broche navideño. */
+.navidad-acebo { position: relative; display: inline-block; width: 1.65em; height: 1em; }
+.navidad-acebo::before, .navidad-acebo::after {
+    content: '';
+    position: absolute;
+    bottom: 14%;
+    width: 63%;
+    height: 65%;
+    background: linear-gradient(151deg, #5e8974 4%, #30604f 46%, #d7bc80 49%, #426955 51%, #234940 78%);
+    clip-path: polygon(0 96%, 6% 72%, 2% 54%, 17% 55%, 23% 29%, 41% 32%, 53% 10%, 70% 17%, 100% 0, 89% 31%, 95% 43%, 75% 53%, 71% 75%, 52% 72%, 37% 91%, 22% 84%);
+    transform-origin: 0 100%;
+}
+.navidad-acebo::before { left: 44%; transform: rotate(-9deg); }
+.navidad-acebo::after { left: 48%; transform: scaleX(-1) rotate(14deg); }
+.navidad-acebo i {
+    position: absolute;
+    z-index: 1;
+    width: 34%;
+    height: 45%;
+    left: 29%;
+    bottom: 0;
+    --baya: radial-gradient(circle at 34% 26%, #ffdfbb 0 5%, #c4545b 16%, #992f3d 56%, #632333 69%, transparent 73%);
+    background: var(--baya) 45% 100% / 57% 64%, var(--baya) 0 10% / 55% 65%, var(--baya) 100% 0 / 55% 65%;
+    background-repeat: no-repeat;
+}
+.navidad-adornos > .navidad-acebo { position: absolute; bottom: 46px; font-size: clamp(42px, 6vw, 89px); }
+.rama-izquierda { left: 3%; transform: rotate(-23deg); }
+.rama-derecha { right: 3%; transform: scaleX(-1) rotate(-23deg); }
+.navidad-remate:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    font-size: 30px;
+}
+.navidad-remate::before, .navidad-remate::after {
+    content: '';
+    width: 52px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #b99869);
+}
+.navidad-remate::after { transform: scaleX(-1); }
 @media (max-width: 580px) {
     .navidad-bola.vino { left: 3%; }
     .navidad-bola.oro { left: 12%; }
     .navidad-bola.pino { right: 4%; }
+    .navidad-nieve i:nth-child(3), .navidad-nieve i:nth-child(4),
+    .navidad-nieve i:nth-child(6), .navidad-nieve i:nth-child(10) { display: none; }
+    .navidad-nieve i:nth-child(2) { --x: 4%; }
+    .navidad-nieve i:nth-child(7) { --x: 90%; }
+    .navidad-nieve i:nth-child(9) { --x: 95%; }
+    .navidad-adornos > .navidad-acebo { bottom: 37px; }
 }
 #login .panel-claro,
 #login .panel-nude,
