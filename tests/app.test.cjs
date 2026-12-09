@@ -234,6 +234,59 @@ test('booking submits the withdrawal price and duration from the catalog', async
     assert.deepEqual(f.errors, []);
 });
 
+test('Acrygel ofrece Talla M solo como extra y mantiene 150 minutos al cobrar 57 €', async t => {
+    const grupo = 'Extensión con Acrygel';
+    const base = 'Extensión en uña mordida';
+    const db = new (require('@electric-sql/pglite').PGlite)();
+    t.after(() => db.close());
+    await db.exec(`CREATE TABLE servicios (id serial PRIMARY KEY, grupo text, nombre text, val text,
+        dur integer, dur_txt text, precio text, descrip text, is_extra_addon boolean, is_extras_group boolean,
+        orden_grupo integer, orden_item integer)`);
+    const sql = fs.readFileSync(path.join(root, 'docs/extension-acrygel.sql'), 'utf8');
+    await db.exec(sql);
+    await db.exec(sql);
+    const { rows } = await db.query('SELECT * FROM servicios ORDER BY orden_item');
+    assert.equal(rows.length, 2);
+    const cita = { ...exampleAppointment, servicio: base + ' + Talla M', precio:57, duracion_minutos:150 };
+    const f = await fixture({session:true, admin:true, appointments:[cita], services:[...services, ...rows]});
+    t.after(() => f.dom.window.close());
+    const w = f.w, doc = w.document;
+    w.renderPublicServicios();
+    const precios = [...doc.querySelectorAll('#publicServicioGrid .servicio-grupo')].find(el => el.textContent.includes(grupo));
+    assert.match(precios.textContent, /Extensión en uña mordida[\s\S]*50 €[\s\S]*2 h 30 min[\s\S]*Talla M[\s\S]*\+7 €/);
+    w.reservarHueco('2030-01-02','09:00'); await settle();
+    const opcion = [...doc.querySelectorAll('#servicioGrid .servicio-opcion')].find(el => el.textContent.includes(base));
+    assert.ok(opcion);
+    assert.doesNotMatch(doc.getElementById('servicioGrid').textContent, /Talla M/);
+    w.selSrvAcc('Manicura · Color',75,25,'Manicura',opcion);
+    assert.doesNotMatch(doc.getElementById('extrasGrid').textContent, /Talla M/);
+    w.selSrvAcc(base,150,50,grupo,opcion);
+    const talla = [...doc.querySelectorAll('#extrasGrid button')].find(el => el.textContent.includes('Talla M'));
+    assert.ok(talla);
+    assert.equal(w.getTotalPrecio(),50);
+    w.selExtraAcc('Talla M',0,7,talla);
+    const saving = w.enviarReserva(); w.resolverRetirada('nada'); await saving;
+    const booking = f.writes.find(write => write.table === 'citas').payload[0];
+    assert.equal(booking.servicio, cita.servicio);
+    assert.equal(booking.precio,57);
+    assert.equal(booking.duracion_minutos,150);
+    await w.cargarDatosAdmin();
+    w.abrirEditarCita(cita.id); w.edToggleServicios();
+    const edit = doc.querySelector('#editServicioGrid [data-val="Talla M"]');
+    assert.ok(edit.classList.contains('selected'));
+    edit.click();
+    assert.equal(w.edPrecioTotal(),50);
+    assert.equal(w.edDuracionTotal(),150);
+    w.abrirNuevaCita();
+    const salon = doc.getElementById('ncServicioGrid');
+    assert.doesNotMatch(salon.textContent, /Talla M/);
+    salon.querySelector('[data-val="' + base + '"]').click();
+    salon.querySelector('[data-extra="Talla M"]').click();
+    assert.ok(salon.querySelector('[data-extra="Talla M"]').classList.contains('selected'));
+    salon.querySelector('[data-val="Manicura · Color"]').click();
+    assert.doesNotMatch(salon.textContent, /Talla M/);
+});
+
 test('failed occupancy lookup leaves all time slots unavailable', async t => {
     const f = await fixture({ failOccupancy: true }); t.after(() => f.dom.window.close());
     const date = new Date(); date.setDate(date.getDate() + 2);
