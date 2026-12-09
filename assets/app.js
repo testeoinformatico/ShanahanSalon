@@ -936,13 +936,13 @@
         const container = document.getElementById('extrasGrid');
         const baseGroup = NC_SERVICIOS.find(group => group.items.some(item => item.val === selectedServicio));
         const combo = /combo/i.test(baseGroup?.grupo || '');
-        const groups = NC_SERVICIOS.filter(group => group.isExtras && (!/combo/i.test(group.grupo) || combo));
+        const groups = gruposDeReserva(selectedServicio).filter(group => group.isExtras && (!/combo/i.test(group.grupo) || combo));
         container.style.display = groups.length ? 'block' : 'none';
         container.innerHTML = groups.map(group => '<div class="servicio-grupo-titulo">' + escapeHTML(group.grupo) + '</div>' +
             group.items.map(item => '<button type="button" class="servicio-opcion extra-addon" onclick="selExtraAcc(' +
                 inlineArg(item.nombre) + ', ' + Number(item.dur) + ', ' + parsePrecio(item.precio) + ', this)">' +
                 '<span><i class="fa-regular fa-square" aria-hidden="true"></i> ' + escapeHTML(item.nombre) + '</span>' +
-                '<span>' + escapeHTML(item.precio) + ' · ' + escapeHTML(item.durTxt) + '</span></button>').join('')).join('');
+                '<span>' + escapeHTML([item.precio, item.durTxt].filter(Boolean).join(' · ')) + '</span></button>').join('')).join('');
     }
 
     function resetPicker() {
@@ -2460,7 +2460,7 @@
             return;
         }
         grid.innerHTML = "";
-        NC_SERVICIOS.forEach(g => {
+        gruposDeReserva(edSelServicio).forEach(g => {
             const titulo = g.isExtras ? g.grupo + " (se suman al servicio)" : g.grupo;
             grid.innerHTML += `<div class="nc-servicio-grupo-titulo">${escapeHTML(titulo)}</div>`;
             g.items.forEach(it => {
@@ -2500,6 +2500,20 @@
         edSelServicio = cita.servicio || null;
         edSelDuracion = parseInt(cita.duracion_minutos, 10) || 0;
         edSelPrecio   = parsePrecio(cita.precio) || 0;
+        // Las citas guardan juntos el servicio y sus extras. Recuperar la talla
+        // permite desmarcarla y evita cobrarla dos veces al editar la misma cita.
+        const tallas = extrasDeExtension(edSelServicio);
+        const partes = (edSelServicio || '').split(' + ');
+        for (const talla of tallas) {
+            const indice = partes.indexOf(talla.val, 1);
+            if (indice < 0) continue;
+            partes.splice(indice, 1);
+            const precio = parsePrecio(talla.precio);
+            edSelExtras.push({ name: talla.val, dur: talla.dur, precio });
+            edSelDuracion -= talla.dur;
+            edSelPrecio -= precio;
+        }
+        if (edSelExtras.length) edSelServicio = partes.join(' + ');
         const grid = document.getElementById("editServicioGrid");
         const btn  = document.getElementById("btnCambiarServicio");
         if (grid) { grid.style.display = "none"; grid.innerHTML = ""; }
@@ -2883,6 +2897,24 @@
 
     // Lista de servicios para el selector (reutilizamos los que ya existen en el HTML del cliente)
     let NC_SERVICIOS = [];
+    const GRUPO_ACRYGEL = 'Extensión con Acrygel';
+
+    function extrasDeExtension(servicio) {
+        const grupo = NC_SERVICIOS.find(g => g.grupo === GRUPO_ACRYGEL);
+        const esExtension = grupo?.items.some(it => !it.isExtraAddon &&
+            (servicio === it.val || servicio?.startsWith(it.val + ' + ')));
+        return esExtension ? grupo.items.filter(it => it.isExtraAddon) : [];
+    }
+
+    function gruposDeReserva(servicio) {
+        const extras = extrasDeExtension(servicio);
+        return NC_SERVICIOS.flatMap(grupo => {
+            if (grupo.grupo !== GRUPO_ACRYGEL) return [grupo];
+            const bases = { ...grupo, items: grupo.items.filter(it => !it.isExtraAddon) };
+            if (!extras.length) return [bases];
+            return [bases, { grupo: 'Extras de Acrygel', isExtras: true, items: extras }];
+        });
+    }
     let ncSelectedPrecio = 0;
     let ncSelectedExtras = []; // [{name, dur, precio}]
 
@@ -2890,7 +2922,7 @@
         const grid = document.getElementById("ncServicioGrid");
         if (!grid) return;
         grid.innerHTML = "";
-        NC_SERVICIOS.forEach(g => {
+        gruposDeReserva(ncSelectedServicio).forEach(g => {
             if (g.isExtras) {
                 grid.innerHTML += `<div class="nc-servicio-grupo-titulo" style="color:var(--burgundy);"><i class="fa-solid fa-plus-circle" style="margin-right:4px;"></i>${escapeHTML(g.grupo)} (añadir al servicio)</div>`;
                 g.items.forEach(it => {

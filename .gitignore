@@ -5,6 +5,7 @@
 !docs/horarios-migration.sql
 !docs/configuracion-fix.sql
 !docs/acceso-migration.sql
+!docs/extension-acrygel.sql
 dist/
 node_modules/
 test-results/
