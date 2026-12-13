@@ -26,6 +26,74 @@
     let _huecoPendiente = null;
     const escapeHTML = SalonCore.escapeHTML;
     const inlineArg = value => escapeHTML(JSON.stringify(String(value ?? '')));
+    const fotosPorServicio = new Map([
+        ["Mani Rusa Nivelación · Color Liso", [
+            ["nivelacion-color-liso/rosa-lechoso", "Manicura rosa lechoso en ambas manos"],
+            ["nivelacion-color-liso/oscuro", "Uñas cortas con esmalte oscuro brillante"],
+            ["nivelacion-color-liso/ciruela", "Manicura en tono ciruela brillante"],
+            ["nivelacion-color-liso/oscuro-detalle", "Detalle de las uñas con esmalte oscuro"],
+        ]],
+        ["Mani Rusa Nivelación · Decoración Sencilla", [
+            ["nivelacion-simple/natural", "Uñas cortas con base natural y detalles blancos"],
+            ["nivelacion-simple/rojo", "Manicura roja con acabado brillante"],
+            ["nivelacion-simple/verde", "Manicura en tonos verdes con dibujos oscuros"],
+            ["nivelacion-simple/negro", "Uñas negras con lunares blancos"],
+        ]],
+        ["Mani Rusa Nivelación · Decoración Elaborada", [
+            ["nivelacion-media/burdeos", "Uñas almendradas en tonos burdeos y rosa"],
+            ["nivelacion-media/francesa", "Base natural con líneas blancas en las puntas"],
+            ["nivelacion-media/blanco", "Decoración blanca y brillante sobre base rosada"],
+            ["nivelacion-media/perla", "Uñas en tono perla con detalles de brillo"],
+            ["nivelacion-media/rosado", "Uñas rosadas con detalles en las puntas"],
+            ["nivelacion-media/flores", "Uñas cortas en tono natural con flores oscuras"],
+        ]],
+        ["Mani Rusa Nivelación · Decoración Elaborada Premium", [
+            ["nivelacion-elaborada/ilustraciones", "Manicura con ilustraciones de varios colores"],
+            ["nivelacion-elaborada/oscuro", "Uñas afiladas con dibujos en tonos oscuros"],
+            ["nivelacion-elaborada/rojo", "Diseños gráficos en rojo, blanco y negro"],
+            ["nivelacion-elaborada/relieve", "Diseño en tonos claros con detalles en relieve"],
+            ["nivelacion-elaborada/turquesa", "Uñas cuadradas con detalles turquesa y estampado"],
+            ["nivelacion-elaborada/dorado", "Uñas en punta con detalles dorados y oscuros"],
+            ["nivelacion-elaborada/rosa", "Base rosa con adornos en relieve"],
+            ["nivelacion-elaborada/carey", "Manicura con tonos cálidos, rosa y estampados"],
+            ["nivelacion-elaborada/lunares", "Uñas rosadas con lunares y decoraciones blancas"],
+            ["nivelacion-elaborada/cuadros", "Diseños rosas y negros con cuadros y lunares"],
+        ]],
+        ["Extensión en uña mordida", [
+            ["extension-mordida/antes-despues-granate", "Antes y después de la extensión en uña mordida con acabado granate"],
+            ["extension-mordida/antes-despues-rosa", "Antes y después de la extensión en uña mordida con acabado rosado"],
+        ]],
+        ["Mani Rusa Ext. Gel · Color Liso", [
+            ["extension-color-liso/natural", "Extensión almendrada en tono natural"],
+            ["extension-color-liso/lechoso", "Extensión en tono blanco lechoso"],
+            ["extension-color-liso/oscuro", "Extensión con esmalte oscuro brillante"],
+        ]],
+        ["Mani Rusa Ext. Gel · Decoración Sencilla", [
+            ["extension-simple/perlado", "Extensión cuadrada con reflejo perlado"],
+            ["extension-simple/granate", "Extensión granate con pequeños puntos claros"],
+            ["extension-simple/degradado", "Extensión con degradado hacia puntas rosas"],
+            ["extension-simple/estampado", "Extensión granate con estampado blanco"],
+        ]],
+        ["Acrygel · Decoración Elaborada Premium", [
+            ["extension-elaborada/puntas", "Extensión con puntas estampadas y detalles rojos"],
+            ["extension-elaborada/relieves", "Extensión con relieves rosas y blancos"],
+            ["extension-elaborada/dorados", "Extensión con detalles dorados, blancos y rojos"],
+            ["extension-elaborada/rojo", "Extensión con puntas rojas y detalles decorativos"],
+            ["extension-elaborada/flores", "Extensión con detalles florales de colores"],
+            ["extension-elaborada/plata", "Extensión con adornos plateados y brillo"],
+        ]],
+        ["Mani Rusa Ext. Gel · Decoración Elaborada", [
+            ["extension-media/francesa", "Extensión con francesa blanca sobre base natural"],
+            ["extension-media/estrellas", "Extensión oscura con estrellas claras"],
+            ["extension-media/blanco", "Extensión blanca con pequeños motivos rojos"],
+        ]],
+        ["Talla M", [
+            ["extension-elaborada/plata", "Extensión talla M con adornos plateados"],
+            ["extension-talla-m/azul", "Extensión talla M con puntas azules"],
+            ["extension-talla-m/rosa", "Extensión talla M cuadrada en rosa perlado"],
+            ["extension-elaborada/dorados", "Extensión talla M con detalles dorados y rojos"],
+        ]],
+    ]);
     const _citasGuardando = new Set();
     let agendaInitialized = false;
     let _clienteLogueado = null;  // datos del cliente logueado
@@ -846,6 +914,7 @@
                             <span class="servicio-opcion-dur">${escapeHTML(it.durTxt)}</span>
                         </div>
                         ${it.desc ? `<div style="font-size:11.5px; color:var(--muted); padding: 0 16px 4px 16px; line-height:1.4; text-align:justify;">${escapeHTML(it.desc)}</div>` : ''}
+                        ${ejemplosServicio(it)}
                     </div>`;
                 });
                 html += `</div></div>`;
@@ -942,7 +1011,7 @@
             group.items.map(item => '<button type="button" class="servicio-opcion extra-addon" onclick="selExtraAcc(' +
                 inlineArg(item.nombre) + ', ' + Number(item.dur) + ', ' + parsePrecio(item.precio) + ', this)">' +
                 '<span><i class="fa-regular fa-square" aria-hidden="true"></i> ' + escapeHTML(item.nombre) + '</span>' +
-                '<span>' + escapeHTML([item.precio, item.durTxt].filter(Boolean).join(' · ')) + '</span></button>').join('')).join('');
+                '<span>' + escapeHTML([item.precio, item.durTxt].filter(Boolean).join(' · ')) + '</span></button>' + ejemplosServicio(item)).join('')).join('');
     }
 
     function resetPicker() {
@@ -3320,9 +3389,30 @@
         }
     }
 
-    window.abrirFotoZoom = function(url) {
-        document.getElementById('lightboxImg').src = url;
-        document.getElementById('lightboxModal').style.display = 'flex';
+    function ejemplosServicio(servicio) {
+        const album = fotosPorServicio.get(servicio.val);
+        if (!album) return '';
+
+        const fotos = album.map(([archivo, descripcion]) => {
+            const ruta = `assets/servicios/${archivo}`;
+            return `<button type="button" aria-label="Ampliar foto. ${escapeHTML(descripcion)}" onclick="abrirFotoZoom(${inlineArg(ruta + '.webp')}, ${inlineArg(descripcion)})">
+                <img src="${ruta}-mini.webp" alt="${escapeHTML(descripcion)}" loading="lazy" decoding="async">
+            </button>`;
+        }).join('');
+        return `<details class="ejemplos-servicio">
+            <summary aria-label="Ejemplos de ${escapeHTML(servicio.nombre)}, ${album.length} fotos">
+                <img src="assets/servicios/${album[0][0]}-mini.webp" alt="" width="58" height="58" loading="lazy" decoding="async">
+                <span>Ver ejemplos <small>${album.length} fotos</small></span>
+            </summary>
+            <div class="ejemplos-servicio-fotos">${fotos}</div>
+        </details>`;
+    }
+
+    window.abrirFotoZoom = function(url, descripcion = 'Trabajo de manicura de Shanahan Nails') {
+        const imagen = document.getElementById('lightboxImg');
+        imagen.alt = descripcion;
+        imagen.src = url;
+        document.getElementById('lightboxModal').showModal();
     }
 
     window.subirFotoGaleria = async function(e) {
@@ -3436,6 +3526,7 @@
                         <span class="servicio-opcion-dur">${escapeHTML(it.durTxt)}</span>
                     </div>
                     ${it.desc ? `<div style="font-size:12px; color:var(--muted); padding:4px 10px; line-height:1.5; text-align:justify;">${escapeHTML(it.desc)}</div>` : ''}
+                    ${ejemplosServicio(it)}
                 </div>`;
             });
             html += `</div>`;
