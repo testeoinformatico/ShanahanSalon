@@ -17,6 +17,8 @@
     // ── Estado global ──────────────────────────────────────
     let clientas       = [];
     let citas          = [];
+    const historialPorClienta = new Map();
+    let cargaAdminActual = 0;
     let diasDisponibles = [];
     let disponibilidadCargada = false;
     const ocupacionCargada = new Set();
@@ -505,6 +507,7 @@
             if (adminMenu) { adminMenu.style.display="flex"; setTimeout(()=>adminMenu.classList.add("show"),50); }
             cargarDatosAdmin().then(()=>{ try{showWelcome();}catch(e){} });
         } else {
+            cerrarHistorialClienta();
             body.classList.remove("admin-mode");
             detenerAvisosBonos();
             document.getElementById("vistaAdmin")?.classList.remove("active-layout");
@@ -590,6 +593,12 @@
         detenerAvisosBonos();
         _reservaPendiente = false;
         clientas = []; citas = []; ocupacionCargada.clear();
+        cargaAdminActual++;
+        historialPorClienta.clear();
+        cerrarHistorialClienta();
+        document.querySelector('#tablaClientes tbody').replaceChildren();
+        document.getElementById('historialContenedor').replaceChildren();
+        document.getElementById('clientasPagination').replaceChildren();
         sessionStorage.removeItem('adminAuth');
         ['clienteNombre','misCitasList','misCitasHistorial','stampsGrid'].forEach(id => {
             const element = document.getElementById(id); if (element) element.textContent = '';
@@ -1764,27 +1773,86 @@
         finally { _accesoAdminEnCurso = false; setBtnLoading("btnLoginAdmin",false); }
     }
 
+    async function leerTablaAdmin(tabla) {
+        const filas = [];
+        const limite = 500;
+        let ultimoId = null;
+        while (true) {
+            let consulta = sb.from(tabla).select('*', { count: 'exact' }).order('id').limit(limite);
+            if (ultimoId !== null) consulta = consulta.gt('id', ultimoId);
+            const { data, count } = await checked(consulta);
+            filas.push(...data);
+            if (!data.length || (count == null ? data.length < limite : data.length >= count)) return filas;
+            ultimoId = data[data.length - 1].id;
+        }
+    }
+
     async function cargarDatosAdmin() {
+        if (!_adminAutenticada) return;
+        const carga = ++cargaAdminActual;
         try {
-            const [rC, rCi] = await Promise.all([
-                sb.from("clientas").select("*").order("nombre",{ascending:true}),
-                sb.from("citas").select("*").order("fecha",{ascending:true})
+            const [perfiles, reservas] = await Promise.all([
+                leerTablaAdmin('clientas'), leerTablaAdmin('citas')
             ]);
-            if (rC.error)  { toast("Error cargando clientas: "+rC.error.message,"error"); return; }
-            if (rCi.error) { toast("Error cargando citas: "+rCi.error.message,"error"); return; }
-            clientas = rC.data||[];
-            citas    = rCi.data||[];
+            if (carga !== cargaAdminActual) return;
+            clientas = perfiles.sort((a,b) => (a.nombre || '').localeCompare(b.nombre || ''));
+            citas = reservas.sort((a,b) => ((a.fecha || '') + (a.hora || '')).localeCompare((b.fecha || '') + (b.hora || '')));
+            historialPorClienta.clear();
+            for (const cita of [...citas].reverse()) {
+                if (!cita.cliente_id) continue;
+                if (!historialPorClienta.has(cita.cliente_id)) historialPorClienta.set(cita.cliente_id, []);
+                historialPorClienta.get(cita.cliente_id).push(cita);
+            }
             console.log(`Admin data: ${clientas.length} clientas, ${citas.length} citas`);
             if (!agendaInitialized) { try{initAgenda();}catch(e){} agendaInitialized=true; }
             try { initDispPanel(); } catch(e){}
             try { await cargarDisponibles(); } catch(e){}
             try { await cargarEmailNotificacion(); } catch(e){}
             try { await cargarResenas(); } catch(e){}
+            if (carga !== cargaAdminActual) return;
             renderAdmin();
+            const ficha = document.getElementById('historialClienta');
+            if (ficha.open) abrirHistorialClienta(ficha.dataset.cliente);
             try { renderHistorialAdmin(); } catch(e){}
         } catch(e) {
-            toast("Error cargando datos: "+(e.message||""),"error");
+            if (carga === cargaAdminActual) toast("Error cargando datos: "+(e.message||""),"error");
         }
+    }
+
+    function cerrarHistorialClienta() {
+        const ficha = document.getElementById('historialClienta');
+        if (ficha.open) ficha.close();
+        ficha.removeAttribute('data-cliente');
+        document.getElementById('historialClientaNombre').textContent = '';
+        document.getElementById('historialClientaContenido').replaceChildren();
+    }
+
+    function abrirHistorialClienta(id) {
+        if (!_adminAutenticada) return;
+        const clienta = clientas.find(c => c.id === id);
+        if (!clienta) return cerrarHistorialClienta();
+        const registros = historialPorClienta.get(id) || [];
+        const visitas = registros.filter(c => c.estado === 'completada');
+        const fechaTexto = fecha => fecha
+            ? new Date(fecha + 'T00:00:00').toLocaleDateString('es-ES', {day:'numeric', month:'short', year:'numeric'})
+            : 'Sin fecha';
+        const filas = registros.map(c => {
+            const estado = c.estado || 'pendiente';
+            const detalle = [c.hora?.slice(0,5), c.duracion_minutos && durStr(c.duracion_minutos), formatearPrecio(c.precio)].filter(Boolean);
+            return `<li>
+                <div><time>${escapeHTML(fechaTexto(c.fecha))}</time><strong>${escapeHTML(c.servicio || 'Servicio sin registrar')}</strong>
+                <span>${escapeHTML(detalle.join(' · '))}</span></div>
+                <span class="estado-pill ${escapeHTML(estado)}">${escapeHTML(estado)}</span>
+            </li>`;
+        }).join('');
+        document.getElementById('historialClientaNombre').textContent = clienta.nombre || 'Clienta';
+        document.getElementById('historialClientaContenido').innerHTML = `
+            <dl><div><dt>Visitas completadas</dt><dd>${visitas.length}</dd></div>
+            <div><dt>Última visita</dt><dd>${visitas.length ? escapeHTML(fechaTexto(visitas[0].fecha)) : 'Sin visitas'}</dd></div></dl>
+            ${filas ? `<ol aria-label="Citas de más reciente a más antigua">${filas}</ol>` : '<p>Aún no hay citas registradas para esta clienta.</p>'}`;
+        const ficha = document.getElementById('historialClienta');
+        ficha.dataset.cliente = id;
+        if (!ficha.open) ficha.showModal();
     }
 
     // ── Historial admin ─────────────────────────────────────
@@ -1880,7 +1948,8 @@
                 return `<tr style="cursor:pointer;" onclick="abrirEditarCita(${c.id})">
                     <td><span style="font-weight:600;">${fechaBonita}</span></td>
                     <td>${hora} h</td>
-                    <td>${escapeHTML(c.nombre_cliente||"")} <span style="font-size:10px;color:var(--muted);">${escapeHTML(c.telefono||"")}</span></td>
+                    <td>${escapeHTML(c.nombre_cliente||"")} <span style="font-size:10px;color:var(--muted);">${escapeHTML(c.telefono||"")}</span>
+                        ${c.cliente_id && historialPorClienta.has(c.cliente_id) ? `<button type="button" class="enlace-ficha" aria-haspopup="dialog" onclick="event.stopPropagation(); abrirHistorialClienta(${inlineArg(c.cliente_id)})">Ver ficha</button>` : ''}</td>
                     <td><span style="color:var(--accent);font-weight:600;font-size:12px;">${escapeHTML(c.servicio||"—")}</span></td>
                     <td><span style="font-weight:600;">${precioStr}</span></td>
                     <td><span class="estado-pill ${escapeHTML(estado)}">${escapeHTML(estado)}</span></td>
@@ -2349,8 +2418,10 @@
 
                 paged.forEach(c=>{
                     const v=c.visitas||0, pct=Math.min(v,10)*10;
+                    const visitas = (historialPorClienta.get(c.id) || []).filter(cita => cita.estado === 'completada').length;
                     tb.innerHTML+=`<tr>
-                        <td><div class="client-name">${escapeHTML(c.nombre)}</div><div class="client-phone">${c.usuario?`@${escapeHTML(c.usuario)} · `:""} ${escapeHTML(c.telefono||"—")}</div></td>
+                        <td><div class="client-name">${escapeHTML(c.nombre)}</div><div class="client-phone">${c.usuario?`@${escapeHTML(c.usuario)} · `:""} ${escapeHTML(c.telefono||"—")}</div>
+                            <button type="button" class="enlace-ficha" aria-haspopup="dialog" onclick="abrirHistorialClienta(${inlineArg(c.id)})">Ver historial · ${visitas} ${visitas === 1 ? 'visita' : 'visitas'}</button></td>
                         <td><span class="stamps-pill ${v>=10?"full":""}"><span>${v}/10</span><span class="bar" style="--p:${pct}%"></span></span></td>
                         <td style="text-align:right;">
                             <button class="action-icon success" title="Sumar sello" onclick="sumarVisita(${inlineArg(c.id)},${v})"><i class="fa-solid fa-plus"></i></button>

@@ -47,9 +47,11 @@ async function fixture(options = {}) {
             signOut: async () => { session = null; callback?.('SIGNED_OUT'); return { error: null }; }
         },
         from(table) {
-            let mutation = null, payload, single = false, filter;
+            let mutation = null, payload, single = false, filter, cursor, exactCount = false;
             const query = {
-                select() { return query; }, eq() { return query; }, neq() { return query; }, order() { return query; }, limit() { return query; },
+                select(columns, config) { exactCount = config?.count === 'exact'; return query; },
+                gt(column, value) { cursor = value; return query; },
+                eq() { return query; }, neq() { return query; }, order() { return query; }, limit() { return query; },
                 or(value) { filter = value; return query; },
                 maybeSingle() { single = true; return query; }, single() { single = true; return query; },
                 insert(value) { mutation = 'insert'; payload = value; return query; },
@@ -57,6 +59,7 @@ async function fixture(options = {}) {
                 delete() { mutation = 'delete'; return query; },
                 then(resolve, reject) {
                     if (mutation) writes.push({ table, mutation, payload });
+                    if (exactCount && options.adminPage) return Promise.resolve(options.adminPage(table, cursor)).then(resolve, reject);
                     if (table === 'salon_movimientos' && options.rewardRead) return Promise.resolve(options.rewardRead(filter)).then(resolve, reject);
                     if (table === 'clientas' && single && !mutation && options.profileRead) return Promise.resolve(options.profileRead()).then(resolve,reject);
                     const error = table === 'dias_disponibles' && options.failAvailability ? { message: 'offline' }
@@ -299,6 +302,51 @@ test('failed occupancy lookup leaves all time slots unavailable', async t => {
 
 const exampleAppointment = {id:42,cliente_id:profile.id,nombre_cliente:'Clienta',telefono:'000000000',
     fecha:'2030-01-01',hora:'09:00:00',duracion_minutos:75,precio:25,servicio:'Manicura · Color',estado:'confirmada'};
+
+test('el historial de cada clienta incluye todas las páginas y cuenta solo citas completadas vinculadas a su cuenta', async t => {
+    const cita = { ...exampleAppointment, fecha:'2026-02-10', estado:'completada' };
+    const perfiles = [{...profile,visitas:9},{...profile,id:'otra'}, {...profile,id:'sin-citas',nombre:'Sin citas'}];
+    const reservas = [
+        {...cita,id:1,fecha:'2026-01-01',precio:null,servicio:'Primer servicio'},
+        {...cita,id:2,cliente_id:'otra',servicio:'Otra cuenta con el mismo nombre'},
+        {...cita,id:3,cliente_id:null,servicio:'Cita sin vínculo'},
+        {...cita,id:4,servicio:'Nivelación + Talla M',precio:0},
+        {...cita,id:5,estado:'cancelada',hora:'11:15:00'},
+        {...cita,id:6,estado:'confirmada',fecha:'2026-02-11'},
+        {...cita,id:7,estado:null,fecha:'2026-02-12'}
+    ];
+    const adminPage = (table, cursor) => {
+        const filas = (table === 'citas' ? reservas : perfiles).filter(f => cursor == null || f.id > cursor);
+        return {data:filas.slice(0,2), count:filas.length};
+    };
+    const f = await fixture({session:true,admin:true,adminPage});
+    t.after(()=>f.dom.window.close());
+    const w=f.w, doc=w.document, ficha=doc.getElementById('historialClienta');
+    ficha.showModal = () => ficha.setAttribute('open','');
+    ficha.close = () => ficha.removeAttribute('open');
+    await w.cargarDatosAdmin();
+    assert.match(doc.querySelector('#tablaClientes tbody').textContent,/Ver historial · 2 visitas/);
+    w.abrirHistorialClienta(profile.id);
+    const campos = () => [...ficha.querySelectorAll('dd')].map(e=>e.textContent);
+    assert.deepEqual(campos(),['2','10 feb 2026']);
+    assert.equal(ficha.querySelectorAll('li').length,5);
+    assert.match(ficha.querySelector('li').textContent,/pendiente/);
+    assert.match(ficha.querySelectorAll('li')[2].textContent,/11:15.*cancelada/s);
+    assert.match(ficha.querySelectorAll('li')[3].textContent,/Nivelación \+ Talla M.*1h 15min.*0 €/s);
+    assert.doesNotMatch(ficha.textContent,/Otra cuenta|Cita sin vínculo/);
+    reservas[3].estado='cancelada';
+    await w.cargarDatosAdmin();
+    assert.deepEqual(campos(),['1','1 ene 2026']);
+    w.abrirHistorialClienta('sin-citas');
+    assert.deepEqual(campos(),['0','Sin visitas']);
+    assert.match(ficha.textContent,/Aún no hay citas/);
+    f.emitAuth('SIGNED_OUT',null);
+    assert.equal(ficha.open,false);
+    w.abrirHistorialClienta(profile.id);
+    assert.equal(ficha.open,false);
+    assert.equal(doc.getElementById('historialClientaContenido').textContent,'');
+    assert.deepEqual(f.writes,[]);
+});
 
 test('admin completion sends one atomic operation for double clicks and never writes stamps directly', async t => {
     const f=await fixture({admin:true,session:true,appointments:[exampleAppointment]}); t.after(()=>f.dom.window.close());

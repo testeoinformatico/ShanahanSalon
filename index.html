@@ -783,7 +783,7 @@
             <div class="col-12 col-lg-7">
                 <div class="luxury-card view-anim">
                     <div class="admin-header">
-                        <h5><i class="fa-solid fa-gem"></i> Fidelización</h5>
+                        <h5><i class="fa-solid fa-users"></i> Registro de clientas</h5>
                         <div class="admin-search">
                             <i class="fa-solid fa-magnifying-glass"></i>
                             <input type="text" id="adminSearch" placeholder="Buscar clienta…" oninput="clientasPage=1; renderAdmin()">
@@ -961,6 +961,14 @@
 
             </div></section>
 
+
+    <dialog id="historialClienta" class="ficha-clienta" aria-labelledby="historialClientaTitulo historialClientaNombre" onclick="if (event.target === this) cerrarHistorialClienta()">
+        <div class="ficha-clienta-panel">
+            <header><div><p id="historialClientaTitulo">Historial de citas</p><h2 id="historialClientaNombre"></h2></div>
+                <button type="button" class="ficha-clienta-cerrar" aria-label="Cerrar historial" autofocus onclick="cerrarHistorialClienta()">×</button></header>
+            <div id="historialClientaContenido"></div>
+        </div>
+    </dialog>
 
     <!-- MODAL LIGHTBOX -->
     <dialog id="lightboxModal" aria-label="Fotografía de manicura" onclick="if (event.target === this) this.close()">
